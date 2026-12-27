@@ -175,7 +175,7 @@
 
       <div onclick="openNowPlaying()" id="miniPlayerPill"
         class="mini-player-pill flex-1 h-16 rounded-full pl-2 pr-2 flex items-center gap-2.5 shadow-2xl cursor-pointer overflow-hidden">
-        <img id="miniArt" src="" alt="" class="w-11 h-11 rounded-full object-cover shrink-0 border border-white/15 bg-zinc-800" />
+        <canvas id="miniArt" width="88" height="88" class="w-11 h-11 rounded-full shrink-0 border border-white/15 bg-zinc-800"></canvas>
         <div class="flex-1 min-w-0">
           <p id="miniTitle" class="text-[14px] font-semibold truncate leading-tight">King's Arrival</p>
           <p id="miniArtist" class="text-[12px] text-white/75 truncate leading-tight mt-0.5">Jakes Bejoy</p>
@@ -217,7 +217,7 @@
       </div>
 
       <div class="w-full aspect-square my-3 rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black/30 relative">
-        <img id="playerArt" src="" alt="" class="w-full h-full object-cover" />
+        <canvas id="playerArt" width="600" height="600" class="w-full h-full block"></canvas>
         <div id="flowOverlay" class="hidden absolute inset-0 bg-black/55 flex items-center justify-center">
           <span class="px-4 py-2 rounded-full bg-white/15 text-sm font-medium">Music Flow Active</span>
         </div>
@@ -288,23 +288,34 @@
   <audio id="audioEngine" preload="metadata"></audio>
 
   <script>
-    function makeCover(c1, c2, label) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
-        </linearGradient></defs>
-        <rect width="600" height="600" fill="url(#g)"/>
-        <circle cx="300" cy="270" r="130" fill="#ffffff" fill-opacity="0.12"/>
-        <text x="50%" y="88%" text-anchor="middle" fill="#ffffff" fill-opacity="0.88" font-family="sans-serif" font-size="40" font-weight="700">${label}</text>
-      </svg>`;
-      return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+    function drawCover(canvas, track) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, track.c1);
+      grad.addColorStop(1, track.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.45, w * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = `700 ${Math.round(w * 0.068)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(track.label, w * 0.5, h * 0.88);
     }
 
     const tracks = [
       {
         title: "King's Arrival",
         artist: "Jakes Bejoy",
-        cover: makeCover("#6b5b3e", "#262117", "ECHO MIX"),
+        c1: "#6b5b3e",
+        c2: "#262117",
+        label: "ECHO MIX",
         src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
         gradient: "linear-gradient(180deg, #4b4735 0%, #5c563f 55%, #2f2c21 100%)",
         pill: "linear-gradient(135deg, rgba(130, 108, 72, 0.65), rgba(45, 38, 28, 0.88))"
@@ -312,7 +323,9 @@
       {
         title: "Alaakaa Loova",
         artist: "Sai Abhyankkar, Rok",
-        cover: makeCover("#8c3b27", "#2b1612", "OM SCORE"),
+        c1: "#8c3b27",
+        c2: "#2b1612",
+        label: "OM SCORE",
         src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
         gradient: "linear-gradient(180deg, #6e3727 0%, #5c4338 55%, #2b2421 100%)",
         pill: "linear-gradient(135deg, rgba(145, 72, 50, 0.65), rgba(50, 32, 26, 0.88))"
@@ -320,7 +333,9 @@
       {
         title: "The World",
         artist: "Jakes Bejoy",
-        cover: makeCover("#2e5559", "#132022", "THE WORLD"),
+        c1: "#2e5559",
+        c2: "#132022",
+        label: "THE WORLD",
         src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
         gradient: "linear-gradient(180deg, #2b4448 0%, #3a4f50 55%, #1d2626 100%)",
         pill: "linear-gradient(135deg, rgba(58, 92, 96, 0.65), rgba(26, 36, 36, 0.88))"
@@ -328,7 +343,9 @@
       {
         title: "FA FA FA",
         artist: "Sai Abhyankkar",
-        cover: makeCover("#3b4c7a", "#181d2e", "SONG MIX"),
+        c1: "#3b4c7a",
+        c2: "#181d2e",
+        label: "SONG MIX",
         src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
         gradient: "linear-gradient(180deg, #2d3852 0%, #3e4259 55%, #1e202c 100%)",
         pill: "linear-gradient(135deg, rgba(64, 78, 120, 0.65), rgba(28, 32, 46, 0.88))"
@@ -345,14 +362,11 @@
     function renderHome() {
       document.getElementById("heroCarousel").innerHTML = tracks.map((t, i) => `
         <div onclick="playTrack(${i}, true)"
-          class="relative w-[78%] shrink-0 aspect-[3/4.1] rounded-3xl overflow-hidden snap-start cursor-pointer border border-white/10">
-          <img src="${t.cover}" alt="${t.title}" class="w-full h-full object-cover" />
+          class="relative w-[78%] shrink-0 aspect-[3/4.1] rounded-3xl overflow-hidden snap-start cursor-pointer border border-white/10"
+          style="background: linear-gradient(135deg, ${t.c1}, ${t.c2});">
+          <div class="absolute inset-0 flex items-center justify-center opacity-20">
+            <span class="text-4xl font-black tracking-widest">${t.label}</span>
+          </div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
           <div class="absolute bottom-4 left-4 right-4">
-            <p class="text-[20px] font-bold leading-snug truncate">${t.title}</p>
-            <p class="text-[14px] text-white/80 truncate mt-0.5">${t.artist}</p>
-          </div>
-        </div>
-      `).join("");
-
-      document.getElementById("songMixesList").innerHTML = tracks.map((t, i) => 
+            <p class="text-[20px] font-bold leading-snug truncate">
