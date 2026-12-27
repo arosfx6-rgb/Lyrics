@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Echo Ambient Lyrics</title>
+  <title>Echo Ambient Music</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -32,7 +32,7 @@
       inset: 0;
       background-size: cover;
       background-position: center;
-      filter: blur(95px) saturate(220%) brightness(0.55);
+      filter: blur(95px) saturate(230%) brightness(0.55);
       opacity: 0.9;
       transition: background-image 0.8s ease;
     }
@@ -43,7 +43,7 @@
     }
 
     .glow-2 {
-      filter: blur(120px) saturate(260%) brightness(0.45);
+      filter: blur(120px) saturate(270%) brightness(0.45);
       mix-blend-mode: screen;
       opacity: 0.65;
       animation: drift2 24s ease-in-out infinite alternate;
@@ -53,7 +53,7 @@
     .vignette {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.68) 100%);
+      background: radial-gradient(circle at center, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.72) 100%);
       z-index: 1;
       pointer-events: none;
     }
@@ -68,15 +68,15 @@
       100% { transform: scale(1.5) rotate(-18deg) translate(-5%, -4%); }
     }
 
-    /* Top Control Bar */
+    /* Top Search Bar */
     .top-bar {
       position: relative;
-      z-index: 10;
+      z-index: 20;
       display: flex;
       gap: 12px;
       padding: 18px 28px;
       align-items: center;
-      background: rgba(10, 10, 14, 0.35);
+      background: rgba(10, 10, 14, 0.4);
       backdrop-filter: blur(18px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       transition: opacity 0.4s ease, transform 0.4s ease;
@@ -90,24 +90,24 @@
 
     .top-bar input {
       flex: 1;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 16px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 18px;
       outline: none;
     }
 
-    .top-bar input::placeholder { color: rgba(255, 255, 255, 0.55); }
+    .top-bar input::placeholder { color: rgba(255, 255, 255, 0.6); }
 
     button {
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 12px 18px;
-      border-radius: 12px;
-      font-size: 15px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 16px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s, transform 0.15s;
@@ -115,15 +115,65 @@
     }
 
     button:hover, button:focus {
-      background: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.32);
       transform: scale(1.03);
-      outline: 2px solid rgba(255,255,255,0.6);
+      outline: 2px solid rgba(255,255,255,0.7);
     }
 
     button.primary {
       background: #fff;
       color: #111;
     }
+
+    /* Search Results Dropdown */
+    .results-drawer {
+      position: fixed;
+      top: 82px;
+      left: 28px;
+      right: 28px;
+      max-height: 60vh;
+      overflow-y: auto;
+      background: rgba(16, 16, 22, 0.92);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 12px;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .results-drawer.open { display: flex; }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      text-align: left;
+      border: 1px solid transparent;
+    }
+
+    .result-item:hover, .result-item:focus {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.5);
+      outline: none;
+    }
+
+    .result-item img {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .result-meta { flex: 1; }
+    .result-title { font-size: 18px; font-weight: 700; color: #fff; }
+    .result-sub { font-size: 14px; color: rgba(255,255,255,0.65); margin-top: 4px; }
 
     /* Main Stage */
     .stage {
@@ -138,7 +188,6 @@
       overflow: hidden;
     }
 
-    /* Left Panel: Glowing Album Art + Mini YouTube Player */
     .player-panel {
       display: flex;
       flex-direction: column;
@@ -154,7 +203,7 @@
       overflow: hidden;
       box-shadow:
         0 24px 60px rgba(0, 0, 0, 0.65),
-        0 0 80px rgba(255, 255, 255, 0.12);
+        0 0 80px rgba(255, 255, 255, 0.14);
       animation: floatArt 6s ease-in-out infinite alternate;
       background: rgba(255,255,255,0.06);
     }
@@ -203,7 +252,7 @@
       justify-content: center;
     }
 
-    /* Right Panel: Apple Music-Style Glowing Lyrics */
+    /* Apple Music-Style Glowing Lyrics */
     .lyrics-panel {
       height: 76vh;
       overflow: hidden;
@@ -241,8 +290,8 @@
       filter: blur(0px);
       transform: scale(1.04);
       text-shadow:
-        0 0 18px rgba(255, 255, 255, 0.75),
-        0 0 42px rgba(255, 255, 255, 0.38);
+        0 0 18px rgba(255, 255, 255, 0.78),
+        0 0 42px rgba(255, 255, 255, 0.42);
     }
 
     .lyric-line.past {
@@ -277,23 +326,24 @@
   <div class="vignette"></div>
 
   <div class="top-bar">
-    <input id="ytInput" type="text" placeholder="Paste YouTube URL or Video ID..." />
-    <input id="songInput" type="text" placeholder="Song name & Artist (for lyrics)..." />
-    <button class="primary" onclick="loadTrack()">Play</button>
+    <input id="searchInput" type="text" placeholder="Search any song or artist (e.g. Blinding Lights)..." onkeydown="if(event.key==='Enter') searchSong()" />
+    <button class="primary" onclick="searchSong()">Search</button>
     <button onclick="toggleZen()">Hide Bar</button>
     <button onclick="toggleFullScreen()">Full Screen</button>
   </div>
 
+  <div class="results-drawer" id="resultsDrawer"></div>
+
   <div class="stage">
     <div class="player-panel">
       <div class="art-wrapper">
-        <img id="albumArt" src="https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg" alt="Album Art" />
+        <img id="albumArt" src="https://img.youtube.com/vi/4NRXx6U8ABQ/hqdefault.jpg" alt="Album Art" />
         <div id="yt-container"><div id="ytPlayer"></div></div>
       </div>
 
       <div class="track-info">
         <div class="track-title" id="trackTitle">Echo Ambient</div>
-        <div class="track-status" id="trackStatus">Paste a YouTube link & song name above</div>
+        <div class="track-status" id="trackStatus">Search any song above to play</div>
       </div>
 
       <div class="controls">
@@ -305,9 +355,9 @@
 
     <div class="lyrics-panel" id="lyricsPanel">
       <div class="lyrics-track" id="lyricsTrack">
-        <div class="lyric-line active">Welcome to Echo Ambient</div>
-        <div class="lyric-line">Paste any YouTube song link above</div>
-        <div class="lyric-line">Enjoy glowing album art & synced lyrics</div>
+        <div class="lyric-line active">Echo Ambient Music</div>
+        <div class="lyric-line">Type a song name in the search bar above</div>
+        <div class="lyric-line">No links needed — pick a song and enjoy</div>
       </div>
     </div>
   </div>
@@ -321,6 +371,13 @@
     let currentIndex = -1;
     let syncOffset = 0;
     let syncTimer = null;
+
+    // Public Piped search endpoints (fallback list for reliability)
+    const SEARCH_APIS = [
+      'https://pipedapi.kavin.rocks',
+      'https://pipedapi.tokhmi.xyz',
+      'https://pipedapi.moomoo.me'
+    ];
 
     function onYouTubeIframeAPIReady() {
       player = new YT.Player('ytPlayer', {
@@ -337,12 +394,75 @@
       });
     }
 
-    function extractVideoId(input) {
-      input = input.trim();
-      const match = input.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-      if (match) return match[1];
-      if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
-      return null;
+    async function searchSong() {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) return;
+      const status = document.getElementById('trackStatus');
+      const drawer = document.getElementById('resultsDrawer');
+      status.textContent = `Searching "${query}"...`;
+      drawer.innerHTML = '';
+
+      let items = null;
+      for (const base of SEARCH_APIS) {
+        try {
+          const res = await fetch(`${base}/search?q=${encodeURIComponent(query + ' audio')}&filter=music_songs`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.items && data.items.length > 0) {
+            items = data.items;
+            break;
+          }
+        } catch (e) {}
+      }
+
+      if (!items) {
+        status.textContent = 'Search server busy — try again in a moment';
+        return;
+      }
+
+      drawer.classList.add('open');
+      items.slice(0, 6).forEach(item => {
+        const videoId = (item.url || '').split('v=')[1];
+        if (!videoId) return;
+        const cleanTitle = item.title || query;
+        const artist = item.uploaderName || '';
+        const thumb = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+
+        const btn = document.createElement('button');
+        btn.className = 'result-item';
+        btn.innerHTML = `
+          <img src="${thumb}" alt="" />
+          <div class="result-meta">
+            <div class="result-title">${cleanTitle}</div>
+            <div class="result-sub">${artist}</div>
+          </div>
+        `;
+        btn.onclick = () => selectSong(videoId, cleanTitle, artist, query);
+        drawer.appendChild(btn);
+      });
+
+      status.textContent = 'Pick a track from the list';
+    }
+
+    function selectSong(videoId, title, artist, originalQuery) {
+      document.getElementById('resultsDrawer').classList.remove('open');
+      syncOffset = 0;
+      setAmbientArt(videoId);
+      document.getElementById('trackTitle').textContent = title;
+
+      if (player && player.loadVideoById) {
+        player.loadVideoById(videoId);
+      }
+
+      // Clean title for better LRCLIB match
+      const cleanQuery = `${title} ${artist}`
+        .replace(/\(Official.*?\)|\[Official.*?\]|\(Lyrics.*?\)|\[Lyrics.*?\]|\(Audio.*?\)|\[Audio.*?\]/gi, '')
+        .trim();
+
+      fetchLyrics(cleanQuery || originalQuery);
+
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(updateSync, 150);
     }
 
     function setAmbientArt(videoId) {
@@ -379,26 +499,26 @@
     async function fetchLyrics(query) {
       const status = document.getElementById('trackStatus');
       const track = document.getElementById('lyricsTrack');
-      status.textContent = 'Searching synced lyrics...';
+      status.textContent = 'Loading synced lyrics...';
       try {
         const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
         const data = await res.json();
         const found = data.find(item => item.syncedLyrics);
         if (!found) {
           lyrics = [];
-          track.innerHTML = `<div class="lyric-line active">No synced lyrics found for "${query}"</div>`;
-          status.textContent = 'Playing audio (try a shorter song + artist name)';
+          track.innerHTML = `<div class="lyric-line active">No synced lyrics found for this track</div>`;
+          status.textContent = 'Playing audio';
           return;
         }
         lyrics = parseLRC(found.syncedLyrics);
         document.getElementById('trackTitle').textContent = `${found.trackName} — ${found.artistName}`;
-        status.textContent = `Synced lyrics loaded (Offset: ${syncOffset}s)`;
+        status.textContent = 'Synced lyrics ready';
         track.innerHTML = lyrics
           .map((l, i) => `<div class="lyric-line" id="line-${i}">${l.text}</div>`)
           .join('');
         currentIndex = -1;
       } catch (err) {
-        status.textContent = 'Could not reach lyrics server';
+        status.textContent = 'Lyrics server unavailable';
       }
     }
 
@@ -426,22 +546,6 @@
           track.style.transform = `translateY(${-offsetTop}px)`;
         }
       }
-    }
-
-    function loadTrack() {
-      const ytVal = document.getElementById('ytInput').value;
-      const songVal = document.getElementById('songInput').value.trim();
-      const videoId = extractVideoId(ytVal);
-      if (!videoId) {
-        document.getElementById('trackStatus').textContent = 'Please paste a valid YouTube link or 11-char ID';
-        return;
-      }
-      syncOffset = 0;
-      setAmbientArt(videoId);
-      if (player && player.loadVideoById) player.loadVideoById(videoId);
-      if (songVal) fetchLyrics(songVal);
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(updateSync, 150);
     }
 
     function togglePlay() {
