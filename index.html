@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambient Lyrics Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0c;
+      color: #fff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Animated Apple Music-style blurred ambient background */
+    .ambient-bg {
+      position: fixed;
+      inset: -40px;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 20% 30%, #ff2d55 0%, transparent 45%),
+        radial-gradient(circle at 80% 20%, #5856d6 0%, transparent 50%),
+        radial-gradient(circle at 50% 80%, #007aff 0%, transparent 50%),
+        #111;
+      filter: blur(90px) saturate(1.6);
+      opacity: 0.7;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    @keyframes drift {
+      0%   { transform: scale(1) translate(0, 0); }
+      50%  { transform: scale(1.12) translate(2%, -3%); }
+      100% { transform: scale(1.05) translate(-3%, 2%); }
+    }
+
+    /* Top search bar (auto-hides when playing or idle) */
+    .top-bar {
+      display: flex;
+      gap: 12px;
+      padding: 24px 48px 12px;
+      align-items: center;
+      z-index: 2;
+    }
+    input[type="text"] {
+      flex: 1;
+      max-width: 520px;
+      padding: 14px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      font-size: 20px;
+      outline: none;
+    }
+    input[type="text"]::placeholder { color: rgba(255,255,255,0.6); }
+    button {
+      padding: 14px 26px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:focus, input:focus {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+
+    /* Main two-column TV layout */
+    .stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 38% 62%;
+      align-items: center;
+      padding: 20px 64px 48px;
+      gap: 48px;
+      overflow: hidden;
+    }
+
+    .track-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .cover {
+      width: min(360px, 32vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05));
+      border: 1px solid rgba(255,255,255,0.25);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 96px;
+    }
+    .track-title {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .track-artist {
+      font-size: 26px;
+      color: rgba(255,255,255,0.75);
+      font-weight: 500;
+    }
+    .controls {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .timer {
+      font-size: 20px;
+      color: rgba(255,255,255,0.75);
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Scrolling synced lyrics */
+    .lyrics-panel {
+      height: 100%;
+      overflow-y: auto;
+      padding: 35vh 0;
+      scroll-behavior: smooth;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+    }
+    .lyrics-panel::-webkit-scrollbar { display: none; }
+    .line {
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 22px 0;
+      color: rgba(255,255,255,0.32);
+      transform-origin: left center;
+      transition: all 0.35s ease;
+    }
+    .line.active {
+      color: #fff;
+      transform: scale(1.06);
+      text-shadow: 0 0 28px rgba(255,255,255,0.35);
+    }
+    .status {
+      font-size: 28px;
+      color: rgba(255,255,255,0.65);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" id="ambient"></div>
+
+  <div class="top-bar">
+    <input type="text" id="query" placeholder="Search song or artist (e.g. Blinding Lights)" />
+    <button id="searchBtn">Search</button>
+    <button id="playPauseBtn">Play / Pause</button>
+    <button id="resetBtn">0:00</button>
+  </div>
+
+  <div class="stage">
+    <div class="track-panel">
+      <div class="cover" id="cover">♪</div>
+      <div>
+        <div class="track-title" id="title">Ambient Lyrics</div>
+        <div class="track-artist" id="artist">Search any song above</div>
+      </div>
+      <div class="controls">
+        <button id="back5">-5s</button>
+        <button id="fwd5">+5s</button>
+        <span class="timer" id="timer">0:00</span>
+      </div>
+    </div>
+
+    <div class="lyrics-panel" id="lyrics">
+      <div class="status">Ready for synced lyrics.</div>
+    </div>
+  </div>
+
+  <script>
+    const queryEl = document.getElementById('query');
+    const lyricsEl = document.getElementById('lyrics');
+    const titleEl = document.getElementById('title');
+    const artistEl = document.getElementById('artist');
+    const timerEl = document.getElementById('timer');
+
+    let lines = [];
+    let currentTime = 0;
+    let playing = false;
+    let lastTick = 0;
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function parseLRC(lrc) {
+      const out = [];
+      for (const raw of lrc.split('\n')) {
+        const m = raw.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+        if (m) {
+          const time = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+          const text = m[3].trim();
+          if (text) out.push({ time, text });
+        }
+      }
+      return out;
+    }
+
+    function renderLyrics() {
+      lyricsEl.innerHTML = '';
+      if (!lines.length) {
+        lyricsEl.innerHTML = '<div class="status">No synced lyrics found for this track.</div>';
+        return;
+      }
+      lines.forEach((line, idx) => {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.id = `line-${idx}`;
+        div.textContent = line.text;
+        lyricsEl.appendChild(div);
+      });
+    }
+
+    function updateHighlight() {
+      timerEl.textContent = formatTime(currentTime);
+      let activeIdx = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].time <= currentTime) activeIdx = i;
+        else break;
+      }
+      document.querySelectorAll('.line.active').forEach(el => el.classList.remove('active'));
+      if (activeIdx >= 0) {
+        const el = document.getElementById(`line-${activeIdx}`);
+        if (el) {
+          el.classList.add('active');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+
+    function loop(now) {
+      if (playing) {
+        if (lastTick) currentTime += (now - lastTick) / 1000;
+        lastTick = now;
+        updateHighlight();
+      } else {
+        lastTick = now;
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    async function searchLyrics() {
+      const q = queryEl.value.trim();
+      if (!q) return;
+      lyricsEl.innerHTML = '<div class="status">Searching LRCLIB...</div>';
+      try {
+        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const match = data.find(item => item.syncedLyrics) || data[0];
+        if (!match) {
+          lyricsEl.innerHTML = '<div class="status">Song not found.</div>';
+          return;
+        }
+        titleEl.textContent = match.trackName || q;
+        artistEl.textContent = match.artistName || '';
+        currentTime = 0;
+        if (match.syncedLyrics) {
+          lines = parseLRC(match.syncedLyrics);
+          renderLyrics();
+          playing = true;
+        } else if (match.plainLyrics) {
+          lines = match.plainLyrics.split('\n').filter(Boolean).map((t, i) => ({ time: i * 4, text: t }));
+          renderLyrics();
+          playing = false;
+        } else {
+          lines = [];
+          renderLyrics();
+        }
+      } catch (e) {
+        lyricsEl.innerHTML = '<div class="status">Network error loading lyrics.</div>';
+      }
+    }
+
+    document.getElementById('searchBtn').onclick = searchLyrics;
+    queryEl.addEventListener('keydown', e => { if (e.key === 'Enter') searchLyrics(); });
+    document.getElementById('playPauseBtn').onclick = () => { playing = !playing; };
+    document.getElementById('resetBtn').onclick = () => { currentTime = 0; updateHighlight(); };
+    document.getElementById('back5').onclick = () => { currentTime = Math.max(0, currentTime - 5); updateHighlight(); };
+    document.getElementById('fwd5').onclick = () => { currentTime += 5; updateHighlight(); };
+  </script>
+</body>
+</html>
