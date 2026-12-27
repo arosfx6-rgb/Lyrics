@@ -5,31 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Echo Music</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-    body {
+    html, body {
       background: #000000;
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       margin: 0;
+      padding: 0;
       overflow-x: hidden;
     }
-    /* Hide scrollbars */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Mini player glass pill */
     .mini-player-pill {
-      background: linear-gradient(135deg, rgba(130, 108, 72, 0.55), rgba(45, 38, 28, 0.78));
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(135deg, rgba(130, 108, 72, 0.65), rgba(45, 38, 28, 0.88));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    /* Fullscreen player slide transition */
     #nowPlayingScreen {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s ease;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
     }
     .player-hidden {
       transform: translateY(100%);
@@ -40,7 +37,6 @@
       pointer-events: auto;
     }
 
-    /* Custom thick progress bar */
     input[type="range"].echo-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -58,382 +54,60 @@
       height: 18px;
       border-radius: 999px;
       background: #ffffff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
       cursor: pointer;
     }
-    input[type="range"].echo-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: none;
-    }
-
-    /* Squircle buttons (Material 3 style) */
     .squircle-btn {
       border-radius: 26px;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      transition: transform 0.12s ease;
     }
-    .squircle-btn:active {
-      transform: scale(0.94);
-    }
-    .icon-action-sq {
-      border-radius: 12px;
-    }
+    .squircle-btn:active { transform: scale(0.95); }
   </style>
 </head>
 <body class="bg-black text-white min-h-screen flex justify-center">
 
-  <!-- Mobile-first centered container (expands nicely on desktop) -->
-  <div class="relative w-full max-w-[440px] min-h-screen bg-black overflow-hidden shadow-2xl">
-
-    <!-- ==================== HOME SCREEN ==================== -->
-    <div id="homeScreen" class="h-screen overflow-y-auto no-scrollbar pb-32">
-
-      <!-- Top Header -->
-      <header class="sticky top-0 z-20 flex items-center justify-between px-4 pt-4 pb-3 bg-black/90 backdrop-blur-md">
-        <h1 class="text-[22px] font-bold tracking-tight">Echo Music</h1>
-        <div class="flex items-center gap-4">
-          <button onclick="alert('History opened')" class="text-white/90 hover:text-white" title="History">
-            <i data-lucide="history" class="w-5 h-5"></i>
-          </button>
-          <button onclick="alert('Stats opened')" class="text-white/90 hover:text-white" title="Stats">
-            <i data-lucide="trending-up" class="w-5 h-5"></i>
-          </button>
-          <button onclick="alert('Listen Together')" class="text-white/90 hover:text-white" title="Together">
-            <i data-lucide="users" class="w-5 h-5"></i>
-          </button>
-          <!-- Red-ringed settings button from screenshot -->
-          <button onclick="document.getElementById('fileInput').click()" title="Upload Local MP3"
-            class="w-9 h-9 rounded-full border-2 border-red-500/80 flex items-center justify-center bg-zinc-900 text-white">
-            <i data-lucide="settings" class="w-4 h-4"></i>
-          </button>
-          <input id="fileInput" type="file" accept="audio/*" class="hidden" />
-        </div>
-      </header>
-
-      <!-- Hero Horizontal Carousel -->
-      <section class="pl-4 mt-2">
-        <div id="heroCarousel" class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pr-4">
-          <!-- Populated by JS -->
-        </div>
-      </section>
-
-      <!-- Song Mixes Section -->
-      <section class="px-4 mt-6">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-[21px] font-bold tracking-tight">Song mixes</h2>
-          <button onclick="playTrack(0, true)"
-            class="w-9 h-9 rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center hover:bg-zinc-800">
-            <i data-lucide="play" class="w-4 h-4 fill-white text-white ml-0.5"></i>
-          </button>
-        </div>
-
-        <div id="songMixesList" class="flex flex-col gap-3">
-          <!-- Populated by JS -->
-        </div>
-      </section>
-    </div>
-
-    <!-- ==================== FLOATING MINI PLAYER + HOME BUTTON ==================== -->
-    <div id="miniBar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[416px] z-30 flex items-center gap-2.5">
-      <!-- Floating Home Circle -->
-      <button onclick="closeNowPlaying()"
-        class="w-14 h-14 rounded-full bg-zinc-900/95 border border-white/10 flex items-center justify-center shrink-0 shadow-xl backdrop-blur-md">
-        <i data-lucide="home" class="w-5 h-5 fill-white text-white"></i>
-      </button>
-
-      <!-- Floating Glass Pill Mini-Player -->
-      <div onclick="openNowPlaying()" id="miniPlayerPill"
-        class="mini-player-pill flex-1 h-16 rounded-full pl-2 pr-2 flex items-center gap-3 shadow-2xl cursor-pointer overflow-hidden">
-        <img id="miniArt" src="" alt="art" class="w-11 h-11 rounded-full object-cover shrink-0 border border-white/15" />
-        <div class="flex-1 min-w-0">
-          <p id="miniTitle" class="text-[14px] font-semibold truncate leading-tight">King's Arrival</p>
-          <p id="miniArtist" class="text-[12px] text-white/75 truncate leading-tight mt-0.5">Jakes Bejoy</p>
-        </div>
-        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-          <button onclick="prevTrack()" class="p-1.5 text-white/90 hover:text-white">
-            <i data-lucide="skip-back" class="w-4 h-4"></i>
-          </button>
-          <button onclick="togglePlay()" id="miniPlayBtn"
-            class="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow">
-            <i data-lucide="play" class="w-5 h-5 fill-black ml-0.5"></i>
-          </button>
-          <button onclick="nextTrack()" class="p-1.5 text-white/90 hover:text-white">
-            <i data-lucide="skip-forward" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== FULLSCREEN NOW PLAYING ==================== -->
-    <div id="nowPlayingScreen" class="player-hidden fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 flex flex-col justify-between px-5 pt-4 pb-6"
-      style="background: linear-gradient(180deg, #3c3a2b 0%, #524d38 55%, #302d22 100%);">
-
-      <!-- Top Segmented Mode Switcher (Song / Video / Music Flow) -->
-      <div class="flex items-center justify-between">
-        <button onclick="closeNowPlaying()" class="p-1.5 text-white/80 hover:text-white">
-          <i data-lucide="chevron-down" class="w-6 h-6"></i>
-        </button>
-
-        <div class="flex items-center bg-black/25 backdrop-blur-md rounded-full p-1 border border-white/10">
-          <button onclick="setMode('song')" id="mode-song"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 bg-white/20 text-white transition">
-            <i data-lucide="music" class="w-3.5 h-3.5"></i> Song
-          </button>
-          <button onclick="setMode('video')" id="mode-video"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 text-white/75 transition">
-            <i data-lucide="youtube" class="w-3.5 h-3.5"></i> Video
-          </button>
-          <button onclick="setMode('flow')" id="mode-flow"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 text-white/75 transition">
-            <i data-lucide="waves" class="w-3.5 h-3.5"></i> Music Flow
-          </button>
-        </div>
-
-        <div class="w-8"></div>
-      </div>
-
-      <!-- Large Rounded-Square Artwork -->
-      <div class="w-full aspect-square my-3 rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black/30 relative">
-        <img id="playerArt" src="" alt="Album Cover" class="w-full h-full object-cover" />
-        <div id="flowOverlay" class="hidden absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center flex-col gap-2">
-          <i data-lucide="audio-waveform" class="w-12 h-12 text-white animate-pulse"></i>
-          <span class="text-sm font-medium text-white/90">Music Flow Active</span>
-        </div>
-      </div>
-
-      <!-- Track Title + Artist + White Action Buttons -->
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <h2 id="playerTitle" class="text-[22px] font-bold truncate leading-tight">King's Arrival</h2>
-          <p id="playerArtist" class="text-[15px] text-white/80 truncate mt-0.5">Jakes Bejoy</p>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Download (circle) -->
-          <button onclick="alert('Download started')"
-            class="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow">
-            <i data-lucide="download" class="w-5 h-5"></i>
-          </button>
-          <!-- Dislike (rounded square) -->
-          <button onclick="this.classList.toggle('opacity-60')"
-            class="w-11 h-11 icon-action-sq bg-white text-black flex items-center justify-center shadow">
-            <i data-lucide="thumbs-down" class="w-5 h-5"></i>
-          </button>
-          <!-- Like (rounded square) -->
-          <button onclick="toggleLike()" id="likeBtn"
-            class="w-11 h-11 icon-action-sq bg-white text-black flex items-center justify-center shadow">
-            <i data-lucide="heart" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Progress Bar & Time Labels -->
-      <div class="mt-4">
-        <input id="seekBar" type="range" min="0" max="100" value="0" class="echo-slider" />
-        <div class="flex justify-between text-[13px] font-medium text-white/85 mt-2">
-          <span id="currentTimeLabel">0:00</span>
-          <span id="durationLabel">0:00</span>
-        </div>
-      </div>
-
-      <!-- Giant Material 3 Squircle Playback Controls -->
-      <div class="grid grid-cols-3 gap-3 mt-3">
-        <button onclick="prevTrack()"
-          class="squircle-btn h-[88px] bg-white/20 hover:bg-white/25 flex items-center justify-center">
-          <i data-lucide="skip-back" class="w-7 h-7 text-white"></i>
-        </button>
-
-        <button onclick="togglePlay()" id="playerPlayBtn"
-          class="squircle-btn h-[88px] bg-white text-black flex items-center justify-center shadow-lg">
-          <i data-lucide="play" class="w-8 h-8 fill-black ml-1"></i>
-        </button>
-
-        <button onclick="nextTrack()"
-          class="squircle-btn h-[88px] bg-white/20 hover:bg-white/25 flex items-center justify-center">
-          <i data-lucide="skip-forward" class="w-7 h-7 text-white"></i>
-        </button>
-      </div>
-
-      <!-- Bottom Utility Toolbar -->
-      <div class="flex items-center justify-between gap-2 mt-4">
-        <button onclick="alert('Queue')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <i data-lucide="list-music" class="w-5 h-5"></i>
-        </button>
-        <button onclick="alert('Sleep Timer')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <i data-lucide="moon" class="w-5 h-5"></i>
-        </button>
-        <button onclick="alert('Lyrics')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <i data-lucide="mic-2" class="w-5 h-5"></i>
-        </button>
-        <button onclick="this.classList.toggle('bg-white'); this.classList.toggle('text-black')"
-          class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90 transition">
-          <i data-lucide="shuffle" class="w-5 h-5"></i>
-        </button>
-        <button onclick="this.classList.toggle('bg-white'); this.classList.toggle('text-black')"
-          class="flex-1 h-12 rounded-xl bg-white text-black flex items-center justify-center transition">
-          <i data-lucide="repeat" class="w-5 h-5"></i>
-        </button>
-        <button onclick="alert('More options')" class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center shrink-0">
-          <i data-lucide="more-vertical" class="w-5 h-5"></i>
-        </button>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Hidden HTML5 Audio Element -->
-  <audio id="audioEngine" preload="metadata"></audio>
-
-  <script>
-    // Sample playlist using copyright-free audio previews & dynamic gradients
-    const tracks = [
-      {
-        title: "King's Arrival",
-        artist: "Jakes Bejoy",
-        cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=80",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-        gradient: "linear-gradient(180deg, #4b4735 0%, #5c563f 55%, #2f2c21 100%)",
-        pill: "linear-gradient(135deg, rgba(130, 108, 72, 0.65), rgba(45, 38, 28, 0.85))"
-      },
-      {
-        title: "Alaakaa Loova",
-        artist: "Sai Abhyankkar, Rok",
-        cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&q=80",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-        gradient: "linear-gradient(180deg, #6e3727 0%, #5c4338 55%, #2b2421 100%)",
-        pill: "linear-gradient(135deg, rgba(145, 72, 50, 0.65), rgba(50, 32, 26, 0.85))"
-      },
-      {
-        title: "The World (From \"Ath...\")",
-        artist: "Jakes Bejoy",
-        cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=80",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
-        gradient: "linear-gradient(180deg, #2b4448 0%, #3a4f50 55%, #1d2626 100%)",
-        pill: "linear-gradient(135deg, rgba(58, 92, 96, 0.65), rgba(26, 36, 36, 0.85))"
-      },
-      {
-        title: "FA FA FA (From \"O.M\")",
-        artist: "Sai Abhyankkar, Thamizh Aadha...",
-        cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=80",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-        gradient: "linear-gradient(180deg, #2d3852 0%, #3e4259 55%, #1e202c 100%)",
-        pill: "linear-gradient(135deg, rgba(64, 78, 120, 0.65), rgba(28, 32, 46, 0.85))"
-      },
-      {
-        title: "Ashke",
-        artist: "Karan Aujla, Mxrci",
-        cover: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&q=80",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
-        gradient: "linear-gradient(180deg, #52303e 0%, #442f37 55%, #23191e 100%)",
-        pill: "linear-gradient(135deg, rgba(110, 58, 78, 0.65), rgba(38, 24, 30, 0.85))"
-      }
-    ];
-
-    let currentIndex = 0;
-    let isPlaying = false;
-    let isLiked = false;
-
-    const audio = document.getElementById("audioEngine");
-    const seekBar = document.getElementById("seekBar");
-    const currentTimeLabel = document.getElementById("currentTimeLabel");
-    const durationLabel = document.getElementById("durationLabel");
-
-    function renderHome() {
-      // Hero Carousel
-      const hero = document.getElementById("heroCarousel");
-      hero.innerHTML = tracks.map((t, i) => `
-        <div onclick="playTrack(${i}, true)"
-          class="relative w-[78%] shrink-0 aspect-[3/4.1] rounded-3xl overflow-hidden snap-start cursor-pointer border border-white/10">
-          <img src="${t.cover}" alt="${t.title}" class="w-full h-full object-cover" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
-          <div class="absolute bottom-4 left-4 right-4">
-            <p class="text-[20px] font-bold leading-snug truncate">${t.title}</p>
-            <p class="text-[14px] text-white/80 truncate mt-0.5">${t.artist}</p>
-          </div>
-        </div>
-      `).join("");
-
-      // Song Mixes List
-      const list = document.getElementById("songMixesList");
-      list.innerHTML = tracks.map((t, i) => `
-        <div onclick="playTrack(${i}, true)"
-          class="flex items-center gap-3 py-1.5 rounded-xl hover:bg-white/5 cursor-pointer transition">
-          <img src="${t.cover}" alt="${t.title}" class="w-14 h-14 rounded-xl object-cover shrink-0" />
-          <div class="flex-1 min-w-0">
-            <p class="text-[15px] font-semibold truncate">${t.title}</p>
-            <p class="text-[13px] text-white/65 truncate mt-0.5">${t.artist}</p>
-          </div>
-          <button onclick="event.stopPropagation(); alert('Options for ${t.title}')" class="p-2 text-white/75">
-            <i data-lucide="more-vertical" class="w-4 h-4"></i>
-          </button>
-        </div>
-      `).join("");
-
-      lucide.createIcons();
-    }
-
-    function loadTrack(index) {
-      currentIndex = (index + tracks.length) % tracks.length;
-      const t = tracks[currentIndex];
-      audio.src = t.src;
-
-      document.getElementById("miniArt").src = t.cover;
-      document.getElementById("miniTitle").textContent = t.title;
-      document.getElementById("miniArtist").textContent = t.artist;
-      document.getElementById("miniPlayerPill").style.background = t.pill;
-
-      document.getElementById("playerArt").src = t.cover;
-      document.getElementById("playerTitle").textContent = t.title;
-      document.getElementById("playerArtist").textContent = t.artist;
-      document.getElementById("nowPlayingScreen").style.background = t.gradient;
-    }
-
-    function playTrack(index, openPlayer = false) {
-      loadTrack(index);
-      audio.play().catch(() => {});
-      isPlaying = true;
-      updatePlayButtons();
-      if (openPlayer) openNowPlaying();
-    }
-
-    function togglePlay() {
-      if (!audio.src) loadTrack(currentIndex);
-      if (isPlaying) {
-        audio.pause();
-        isPlaying = false;
-      } else {
-        audio.play().catch(() => {});
-        isPlaying = true;
-      }
-      updatePlayButtons();
-    }
-
-    function updatePlayButtons() {
-      const miniBtn = document.getElementById("miniPlayBtn");
-      const playerBtn = document.getElementById("playerPlayBtn");
-      const iconName = isPlaying ? "pause" : "play";
-      const extraClass = isPlaying ? "" : "ml-0.5";
-
-      miniBtn.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5 fill-black ${extraClass}"></i>`;
-      playerBtn.innerHTML = `<i data-lucide="${iconName}" class="w-8 h-8 fill-black ${extraClass}"></i>`;
-      lucide.createIcons();
-    }
-
-    function nextTrack() { playTrack(currentIndex + 1, false); }
-    function prevTrack() { playTrack(currentIndex - 1, false); }
-
-    function openNowPlaying() {
-      document.getElementById("nowPlayingScreen").classList.remove("player-hidden");
-      document.getElementById("nowPlayingScreen").classList.add("player-visible");
-    }
-
-    function closeNowPlaying() {
-      document.getElementById("nowPlayingScreen").classList.add("player-hidden");
-      document.getElementById("nowPlayingScreen").classList.remove("player-visible");
-    }
-
-    function setMode(mode) {
-      ["song", "video", "flow"].forEach(m => {
-        const el = document.getElementById(
+  <!-- Inline SVG Icon Library (never breaks offline or on blocked CDNs) -->
+  <svg id="svgDefs" class="hidden" aria-hidden="true">
+    <symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+    </symbol>
+    <symbol id="ic-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+    </symbol>
+    <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </symbol>
+    <symbol id="ic-home" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/>
+    </symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M8 5v14l11-7z"/>
+    </symbol>
+    <symbol id="ic-pause" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+    </symbol>
+    <symbol id="ic-prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>
+    </symbol>
+    <symbol id="ic-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>
+    </symbol>
+    <symbol id="ic-dots" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+    </symbol>
+    <symbol id="ic-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"/>
+    </symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </symbol>
+    <symbol id="ic-dislike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>
+    </symbol>
+    <symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+    </symbol>
+    <symbol id="ic-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor"
