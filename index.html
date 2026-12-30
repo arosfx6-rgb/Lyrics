@@ -3,370 +3,440 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Echo Music</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Echo Music — Liquid Glass Web Player</title>
   <style>
-    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-    html, body {
-      background: #000000;
-      color: #ffffff;
+    :root {
+      --primary: #ed5564;
+      --primary-glow: rgba(237, 85, 100, 0.42);
+      --bg: #0c0c0e;
+      --surface: rgba(24, 24, 28, 0.56);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --text-muted: rgba(245, 245, 247, 0.62);
+      --blur: 28px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    .mini-player-pill {
-      background: linear-gradient(135deg, rgba(130, 108, 72, 0.65), rgba(45, 38, 28, 0.88));
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
     }
 
-    #nowPlayingScreen {
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
-    }
-    .player-hidden {
-      transform: translateY(100%);
+    /* Dynamic Ambient Background */
+    .ambient-bg {
+      position: fixed;
+      inset: -60px;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 15%, var(--primary-glow), transparent 46%),
+        radial-gradient(circle at 80% 82%, rgba(92, 107, 255, 0.24), transparent 52%),
+        #0c0c0e;
+      filter: blur(60px) saturate(1.45);
+      transition: background 0.8s ease;
       pointer-events: none;
     }
-    .player-visible {
-      transform: translateY(0%);
-      pointer-events: auto;
+
+    body.ambient-active .ambient-bg {
+      animation: breathe 8s ease-in-out infinite alternate;
     }
 
-    input[type="range"].echo-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.28);
-      outline: none;
-      cursor: pointer;
+    @keyframes breathe {
+      from { transform: scale(1) rotate(0deg); filter: blur(55px) saturate(1.3); }
+      to { transform: scale(1.12) rotate(3deg); filter: blur(70px) saturate(1.7); }
     }
-    input[type="range"].echo-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 999px;
-      background: #ffffff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
-      cursor: pointer;
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(var(--blur)) saturate(1.5);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(1.5);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
-    .squircle-btn {
-      border-radius: 26px;
-      transition: transform 0.12s ease;
+
+    .app-shell { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    header {
+      padding: 16px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 10px;
     }
-    .squircle-btn:active { transform: scale(0.95); }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.18rem; letter-spacing: -0.02em; }
+    .brand-dot {
+      width: 28px; height: 28px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #ff8a96);
+      display: grid; place-items: center; font-size: 0.9rem;
+      box-shadow: 0 4px 16px var(--primary-glow);
+    }
+
+    .header-actions { display: flex; gap: 8px; }
+    .upload-btn {
+      padding: 8px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      color: var(--text); background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .upload-btn:active { transform: scale(0.95); }
+
+    main { flex: 1; overflow-y: auto; padding: 10px 20px 180px; scroll-behavior: smooth; }
+    main::-webkit-scrollbar { width: 4px; }
+    main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    .view { display: none; animation: fadeIn 0.25s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    h2 { font-size: 1.32rem; margin: 12px 0 12px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px; }
+
+    /* Cards & Track Lists */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .media-card { padding: 12px; border-radius: 20px; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
+    .media-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.28); }
+    .card-art {
+      width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; margin-bottom: 10px;
+      display: grid; place-items: center; font-size: 2rem; background-size: cover; background-position: center;
+    }
+    .card-title { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .track-list { display: flex; flex-direction: column; gap: 8px; }
+    .track-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid transparent; cursor: pointer;
+    }
+    .track-item:hover { background: rgba(255,255,255,0.08); }
+    .track-item.playing { background: rgba(237,85,100,0.14); border-color: var(--primary); }
+    .track-thumb {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 1.15rem; flex-shrink: 0; background-size: cover; background-position: center;
+    }
+    .track-meta { flex: 1; min-width: 0; }
+    .track-name { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .search-box {
+      width: 100%; padding: 13px 16px; border-radius: 16px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--text); font-size: 0.95rem; outline: none; margin-bottom: 16px;
+    }
+    .search-box:focus { border-color: var(--primary); }
+
+    /* Audio Lab & Settings */
+    .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 18px 12px; border-radius: 20px; text-align: center; }
+    .eq-band { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .eq-band input[type="range"] { writing-mode: vertical-lr; direction: rtl; height: 108px; accent-color: var(--primary); cursor: pointer; }
+    .eq-label { font-size: 0.72rem; color: var(--text-muted); }
+
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+    .setting-card { padding: 14px 16px; border-radius: 18px; margin-top: 12px; }
+
+    /* Mini Player */
+    .mini-player {
+      position: fixed; left: 14px; right: 14px; bottom: 84px; z-index: 20;
+      border-radius: 20px; padding: 8px 12px; display: flex; align-items: center; gap: 12px;
+      cursor: pointer; max-width: 560px; margin: 0 auto;
+    }
+    .mini-art { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
+    .mini-info { flex: 1; min-width: 0; }
+    .mini-title { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-artist { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent;
+      color: var(--text); font-size: 1.15rem; display: grid; place-items: center; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 20;
+      height: 58px; border-radius: 999px; display: flex; align-items: center; justify-content: space-around;
+      max-width: 440px; margin: 0 auto;
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--text-muted); font-size: 0.7rem; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    }
+    .nav-btn span.ico { font-size: 1.1rem; }
+    .nav-btn.active { color: var(--primary); background: rgba(255,255,255,0.08); }
+
+    /* Full Screen Player */
+    .full-player {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(10, 10, 14, 0.9);
+      backdrop-filter: blur(60px) saturate(1.6);
+      -webkit-backdrop-filter: blur(60px) saturate(1.6);
+      display: flex; flex-direction: column; padding: 20px 24px 30px;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .full-player.open { transform: translateY(0); }
+
+    .fp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; transition: opacity 0.4s ease; }
+    .fp-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden; }
+
+    .fp-art {
+      width: min(74vw, 280px); aspect-ratio: 1 / 1; border-radius: 28px;
+      display: grid; place-items: center; font-size: 4.8rem;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.55); transition: transform 0.35s ease, width 0.4s ease;
+    }
+    .fp-art.paused { transform: scale(0.92); }
+
+    /* Bass-Reactive Visualizer Canvas */
+    #visualizer { width: min(76vw, 320px); height: 42px; border-radius: 10px; opacity: 0.9; }
+
+    .lyrics-box {
+      display: none; width: 100%; max-width: 520px; height: min(74vw, 280px);
+      overflow-y: auto; text-align: center; padding: 20px 10px; border-radius: 22px; background: rgba(255,255,255,0.04);
+    }
+    .lyrics-box.active { display: block; }
+    .lyric-line { font-size: 1.12rem; font-weight: 600; color: var(--text-muted); padding: 8px 4px; transition: color 0.25s, transform 0.25s; }
+    .lyric-line.current { color: #fff; transform: scale(1.06); text-shadow: 0 0 20px var(--primary-glow); }
+
+    .fp-meta { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .fp-title { font-size: 1.4rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fp-artist { font-size: 0.94rem; color: var(--text-muted); margin-top: 2px; }
+
+    .progress-wrap, .controls-row, .extra-row { width: 100%; max-width: 420px; transition: opacity 0.4s ease; }
+    .seek-bar { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .time-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+    .controls-row { max-width: 340px; display: flex; align-items: center; justify-content: space-between; }
+    .play-fab {
+      width: 66px; height: 66px; border-radius: 50%; border: none; background: var(--text); color: #0c0c0e;
+      font-size: 1.55rem; display: grid; place-items: center; cursor: pointer;
+    }
+
+    .extra-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Ambient Mode Overlay */
+    .ambient-clock { display: none; font-size: 3.1rem; font-weight: 200; letter-spacing: -0.04em; opacity: 0.85; }
+    .ambient-hint { display: none; font-size: 0.78rem; color: var(--text-muted); position: absolute; bottom: 20px; }
+
+    body.ambient-active .fp-header,
+    body.ambient-active .progress-wrap,
+    body.ambient-active .controls-row,
+    body.ambient-active .extra-row { opacity: 0; pointer-events: none; position: absolute; }
+    body.ambient-active .ambient-clock { display: block; }
+    body.ambient-active .ambient-hint { display: block; }
+    body.ambient-active .fp-meta { text-align: center; justify-content: center; }
+    body.ambient-active .fp-meta .icon-btn { display: none; }
+    body.ambient-active .full-player { background: rgba(8, 8, 12, 0.55); cursor: pointer; }
   </style>
 </head>
-<body class="bg-black text-white min-h-screen flex justify-center">
+<body>
 
-  <svg id="svgDefs" class="hidden" aria-hidden="true">
-    <symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
-    </symbol>
-    <symbol id="ic-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
-    </symbol>
-    <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-    </symbol>
-    <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-    </symbol>
-    <symbol id="ic-home" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/>
-    </symbol>
-    <symbol id="ic-play" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M8 5v14l11-7z"/>
-    </symbol>
-    <symbol id="ic-pause" viewBox="0 0 24 24" fill="currentColor">
-      <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
-    </symbol>
-    <symbol id="ic-prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>
-    </symbol>
-    <symbol id="ic-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>
-    </symbol>
-    <symbol id="ic-dots" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
-    </symbol>
-    <symbol id="ic-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="6 9 12 15 18 9"/>
-    </symbol>
-    <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-    </symbol>
-    <symbol id="ic-dislike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>
-    </symbol>
-    <symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-    </symbol>
-    <symbol id="ic-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/>
-    </symbol>
-    <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-    </symbol>
-    <symbol id="ic-lyrics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-    </symbol>
-    <symbol id="ic-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>
-    </symbol>
-    <symbol id="ic-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>
-    </symbol>
-  </svg>
+  <div class="ambient-bg" id="ambientBg"></div>
 
-  <div class="relative w-full max-w-[440px] min-h-screen bg-black overflow-hidden">
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-dot">♪</div>
+        <span>Echo Music</span>
+      </div>
+      <div class="header-actions">
+        <label class="upload-btn" title="Upload MP3, WAV, FLAC, M4A or .LRC">
+          + Add Music / .LRC
+          <input type="file" id="fileInput" accept="audio/*,.lrc" multiple hidden />
+        </label>
+      </div>
+    </header>
 
-    <!-- HOME SCREEN -->
-    <div id="homeScreen" class="h-screen overflow-y-auto no-scrollbar pb-32">
-      <header class="sticky top-0 z-20 flex items-center justify-between px-4 pt-4 pb-3 bg-black/95 backdrop-blur-md">
-        <h1 class="text-[22px] font-bold tracking-tight">Echo Music</h1>
-        <div class="flex items-center gap-3.5">
-          <button onclick="alert('History')" class="text-white/90" aria-label="History">
-            <svg class="w-5 h-5"><use href="#ic-history"/></svg>
-          </button>
-          <button onclick="alert('Stats')" class="text-white/90" aria-label="Stats">
-            <svg class="w-5 h-5"><use href="#ic-trend"/></svg>
-          </button>
-          <button onclick="alert('Together')" class="text-white/90" aria-label="Together">
-            <svg class="w-5 h-5"><use href="#ic-users"/></svg>
-          </button>
-          <button onclick="document.getElementById('fileInput').click()" title="Upload MP3"
-            class="w-9 h-9 rounded-full border-2 border-red-500/80 flex items-center justify-center bg-zinc-900 text-white">
-            <svg class="w-4 h-4"><use href="#ic-settings"/></svg>
-          </button>
-          <input id="fileInput" type="file" accept="audio/*" class="hidden" />
-        </div>
-      </header>
+    <main>
+      <!-- HOME VIEW -->
+      <section class="view active" id="view-home">
+        <h2>Listen Now</h2>
+        <p class="subtitle">Liquid Glass web player with Ambient Mode, live visualizer, and saved EQ.</p>
+        <div class="card-grid" id="homeGrid"></div>
 
-      <section class="pl-4 mt-2">
-        <div id="heroCarousel" class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pr-4"></div>
+        <h2>Up Next Queue</h2>
+        <div class="track-list" id="queueList"></div>
       </section>
 
-      <section class="px-4 mt-6">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-[21px] font-bold tracking-tight">Song mixes</h2>
-          <button onclick="playTrack(0, true)"
-            class="w-9 h-9 rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center">
-            <svg class="w-4 h-4 text-white ml-0.5"><use href="#ic-play"/></svg>
-          </button>
-        </div>
-        <div id="songMixesList" class="flex flex-col gap-3"></div>
+      <!-- SEARCH VIEW -->
+      <section class="view" id="view-search">
+        <h2>Search</h2>
+        <input type="text" class="search-box" id="searchInput" placeholder="Search songs or artists..." />
+        <div class="track-list" id="searchResults"></div>
       </section>
-    </div>
 
-    <!-- FLOATING MINI PLAYER + HOME BUTTON -->
-    <div id="miniBar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[416px] z-30 flex items-center gap-2.5">
-      <button onclick="closeNowPlaying()"
-        class="w-14 h-14 rounded-full bg-zinc-900/95 border border-white/10 flex items-center justify-center shrink-0 shadow-xl">
-        <svg class="w-5 h-5 text-white"><use href="#ic-home"/></svg>
-      </button>
+      <!-- LIBRARY & FAVORITES VIEW -->
+      <section class="view" id="view-library">
+        <h2>Liked Songs</h2>
+        <div class="track-list" id="favoritesList"></div>
 
-      <div onclick="openNowPlaying()" id="miniPlayerPill"
-        class="mini-player-pill flex-1 h-16 rounded-full pl-2 pr-2 flex items-center gap-2.5 shadow-2xl cursor-pointer overflow-hidden">
-        <canvas id="miniArt" width="88" height="88" class="w-11 h-11 rounded-full shrink-0 border border-white/15 bg-zinc-800"></canvas>
-        <div class="flex-1 min-w-0">
-          <p id="miniTitle" class="text-[14px] font-semibold truncate leading-tight">King's Arrival</p>
-          <p id="miniArtist" class="text-[12px] text-white/75 truncate leading-tight mt-0.5">Jakes Bejoy</p>
-        </div>
-        <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
-          <button onclick="prevTrack()" class="p-1.5 text-white/90">
-            <svg class="w-4 h-4"><use href="#ic-prev"/></svg>
-          </button>
-          <button onclick="togglePlay()" id="miniPlayBtn"
-            class="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow">
-            <svg class="w-5 h-5 ml-0.5"><use href="#ic-play"/></svg>
-          </button>
-          <button onclick="nextTrack()" class="p-1.5 text-white/90">
-            <svg class="w-4 h-4"><use href="#ic-next"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
+        <h2 style="margin-top:24px;">All Tracks</h2>
+        <div class="track-list" id="libraryList"></div>
+      </section>
 
-    <!-- FULLSCREEN NOW PLAYING -->
-    <div id="nowPlayingScreen" class="player-hidden fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 flex flex-col justify-between px-5 pt-4 pb-6"
-      style="background: linear-gradient(180deg, #4b4735 0%, #5c563f 55%, #2f2c21 100%);">
-
-      <div class="flex items-center justify-between gap-2">
-        <button onclick="closeNowPlaying()" class="p-1.5 text-white/85 shrink-0">
-          <svg class="w-6 h-6"><use href="#ic-down"/></svg>
-        </button>
-
-        <div class="flex items-center bg-black/30 backdrop-blur-md rounded-full p-1 border border-white/10 whitespace-nowrap">
-          <button onclick="setMode('song')" id="mode-song"
-            class="px-3 py-1.5 rounded-full text-[12.5px] font-medium bg-white/20 text-white">Song</button>
-          <button onclick="setMode('video')" id="mode-video"
-            class="px-3 py-1.5 rounded-full text-[12.5px] font-medium text-white/75">Video</button>
-          <button onclick="setMode('flow')" id="mode-flow"
-            class="px-3 py-1.5 rounded-full text-[12.5px] font-medium text-white/75">Music Flow</button>
+      <!-- AUDIO LAB & SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <h2>Audio Lab (5-Band EQ)</h2>
+        <div class="glass eq-grid" id="eqGrid"></div>
+        <div class="chip-row" id="eqPresets">
+          <button class="chip" data-preset="flat">Flat</button>
+          <button class="chip" data-preset="bass">Bass Boost</button>
+          <button class="chip" data-preset="vocal">Vocal Clarity</button>
+          <button class="chip" data-preset="rock">Rock</button>
         </div>
 
-        <div class="w-8 shrink-0"></div>
-      </div>
-
-      <div class="w-full aspect-square my-3 rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black/30 relative">
-        <canvas id="playerArt" width="600" height="600" class="w-full h-full block"></canvas>
-        <div id="flowOverlay" class="hidden absolute inset-0 bg-black/55 flex items-center justify-center">
-          <span class="px-4 py-2 rounded-full bg-white/15 text-sm font-medium">Music Flow Active</span>
+        <div class="glass setting-card">
+          <div style="font-weight:600;margin-bottom:8px;">Accent Color</div>
+          <div class="chip-row" id="colorSwatches">
+            <div class="swatch active" data-color="#ed5564" data-glow="rgba(237,85,100,0.42)" style="background:#ed5564;"></div>
+            <div class="swatch" data-color="#4da3ff" data-glow="rgba(77,163,255,0.42)" style="background:#4da3ff;"></div>
+            <div class="swatch" data-color="#2ee59d" data-glow="rgba(46,229,157,0.38)" style="background:#2ee59d;"></div>
+            <div class="swatch" data-color="#a855f7" data-glow="rgba(168,85,247,0.42)" style="background:#a855f7;"></div>
+            <div class="swatch" data-color="#f59e0b" data-glow="rgba(245,158,11,0.42)" style="background:#f59e0b;"></div>
+          </div>
         </div>
-      </div>
 
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <h2 id="playerTitle" class="text-[22px] font-bold truncate leading-tight">King's Arrival</h2>
-          <p id="playerArtist" class="text-[15px] text-white/80 truncate mt-0.5">Jakes Bejoy</p>
+        <div class="glass setting-card">
+          <div style="font-weight:600;margin-bottom:6px;">Playback Speed</div>
+          <div class="chip-row" id="speedRow">
+            <button class="chip" data-speed="0.75">0.75x</button>
+            <button class="chip active" data-speed="1">1x</button>
+            <button class="chip" data-speed="1.25">1.25x</button>
+            <button class="chip" data-speed="1.5">1.5x</button>
+            <button class="chip" data-speed="2">2x</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="alert('Download')" class="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center">
-            <svg class="w-5 h-5"><use href="#ic-download"/></svg>
-          </button>
-          <button onclick="this.classList.toggle('opacity-60')" class="w-11 h-11 rounded-xl bg-white text-black flex items-center justify-center">
-            <svg class="w-5 h-5"><use href="#ic-dislike"/></svg>
-          </button>
-          <button onclick="toggleLike()" id="likeBtn" class="w-11 h-11 rounded-xl bg-white text-black flex items-center justify-center">
-            <svg class="w-5 h-5"><use href="#ic-heart"/></svg>
-          </button>
+
+        <div class="glass setting-card">
+          <div style="font-weight:600;margin-bottom:6px;">Sleep Timer <span id="sleepStatus" style="color:var(--primary);font-size:0.8rem;"></span></div>
+          <div class="chip-row" id="sleepRow">
+            <button class="chip active" data-min="0">Off</button>
+            <button class="chip" data-min="15">15 min</button>
+            <button class="chip" data-min="30">30 min</button>
+            <button class="chip" data-min="60">60 min</button>
+          </div>
         </div>
-      </div>
-
-      <div class="mt-4">
-        <input id="seekBar" type="range" min="0" max="100" value="0" class="echo-slider" />
-        <div class="flex justify-between text-[13px] font-medium text-white/85 mt-2">
-          <span id="currentTimeLabel">0:00</span>
-          <span id="durationLabel">0:00</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-3 mt-3">
-        <button onclick="prevTrack()" class="squircle-btn h-[86px] bg-white/20 flex items-center justify-center">
-          <svg class="w-7 h-7 text-white"><use href="#ic-prev"/></svg>
-        </button>
-        <button onclick="togglePlay()" id="playerPlayBtn" class="squircle-btn h-[86px] bg-white text-black flex items-center justify-center shadow-lg">
-          <svg class="w-8 h-8 ml-1"><use href="#ic-play"/></svg>
-        </button>
-        <button onclick="nextTrack()" class="squircle-btn h-[86px] bg-white/20 flex items-center justify-center">
-          <svg class="w-7 h-7 text-white"><use href="#ic-next"/></svg>
-        </button>
-      </div>
-
-      <div class="flex items-center justify-between gap-2 mt-4">
-        <button onclick="alert('Queue')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <svg class="w-5 h-5"><use href="#ic-queue"/></svg>
-        </button>
-        <button onclick="alert('Sleep Timer')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <svg class="w-5 h-5"><use href="#ic-moon"/></svg>
-        </button>
-        <button onclick="alert('Lyrics')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <svg class="w-5 h-5"><use href="#ic-lyrics"/></svg>
-        </button>
-        <button onclick="this.classList.toggle('bg-white'); this.classList.toggle('text-black')" class="flex-1 h-12 rounded-xl bg-black/25 border border-white/10 flex items-center justify-center text-white/90">
-          <svg class="w-5 h-5"><use href="#ic-shuffle"/></svg>
-        </button>
-        <button onclick="this.classList.toggle('bg-white'); this.classList.toggle('text-black')" class="flex-1 h-12 rounded-xl bg-white text-black flex items-center justify-center">
-          <svg class="w-5 h-5"><use href="#ic-repeat"/></svg>
-        </button>
-        <button onclick="alert('More')" class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5"><use href="#ic-dots"/></svg>
-        </button>
-      </div>
-    </div>
-
+      </section>
+    </main>
   </div>
 
-  <audio id="audioEngine" preload="metadata"></audio>
+  <!-- MINI PLAYER -->
+  <div class="mini-player glass" id="miniPlayer">
+    <div class="mini-art" id="miniArt">♪</div>
+    <div class="mini-info">
+      <div class="mini-title" id="miniTitle">No track selected</div>
+      <div class="mini-artist" id="miniArtist">Tap + Add Music</div>
+    </div>
+    <button class="icon-btn" id="miniPlayBtn">▶</button>
+    <button class="icon-btn" id="miniNextBtn">⏭</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav glass">
+    <button class="nav-btn active" data-tab="home"><span class="ico">⌂</span><span>Home</span></button>
+    <button class="nav-btn" data-tab="search"><span class="ico">⌕</span><span>Search</span></button>
+    <button class="nav-btn" data-tab="library"><span class="ico">♥</span><span>Library</span></button>
+    <button class="nav-btn" data-tab="settings"><span class="ico">⚙</span><span>EQ & More</span></button>
+  </nav>
+
+  <!-- FULL SCREEN PLAYER + AMBIENT MODE -->
+  <div class="full-player" id="fullPlayer">
+    <div class="fp-header">
+      <button class="icon-btn" id="closePlayerBtn" title="Close">⌄</button>
+      <span style="font-size:0.82rem;font-weight:600;color:var(--text-muted);">NOW PLAYING</span>
+      <div style="display:flex;gap:4px;">
+        <button class="icon-btn" id="ambientBtn" title="Ambient Mode">✦</button>
+        <button class="icon-btn" id="toggleLyricsBtn" title="Synced Lyrics">≡</button>
+      </div>
+    </div>
+
+    <div class="fp-body">
+      <div class="ambient-clock" id="ambientClock">12:00</div>
+      <div class="fp-art paused" id="fpArt">♪</div>
+      <div class="lyrics-box" id="lyricsBox">
+        <div class="lyric-line">Lyrics will appear here when available.</div>
+      </div>
+
+      <canvas id="visualizer" width="320" height="42"></canvas>
+
+      <div class="fp-meta">
+        <div style="min-width:0;">
+          <div class="fp-title" id="fpTitle">Echo Music</div>
+          <div class="fp-artist" id="fpArtist">Ready to play</div>
+        </div>
+        <button class="icon-btn" id="favBtn" title="Like song">♡</button>
+      </div>
+
+      <div class="progress-wrap">
+        <input type="range" class="seek-bar" id="seekBar" min="0" max="100" value="0" />
+        <div class="time-row">
+          <span id="curTime">0:00</span>
+          <span id="durTime">0:00</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="icon-btn" id="shuffleBtn" title="Shuffle">⇄</button>
+        <button class="icon-btn" id="prevBtn" title="Previous">⏮</button>
+        <button class="play-fab" id="fpPlayBtn" title="Play/Pause">▶</button>
+        <button class="icon-btn" id="nextBtn" title="Next">⏭</button>
+        <button class="icon-btn" id="repeatBtn" title="Repeat">↻</button>
+      </div>
+
+      <div class="ambient-hint">Tap anywhere to exit Ambient Mode</div>
+    </div>
+  </div>
+
+  <audio id="audio" crossorigin="anonymous"></audio>
 
   <script>
-    function drawCover(canvas, track) {
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width, h = canvas.height;
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, track.c1);
-      grad.addColorStop(1, track.c2);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+    const state = {
+      tracks: [
+        {
+          id: "demo-1",
+          title: "Add Your Own Audio",
+          artist: "Tap + Add Music / .LRC above",
+          emoji: "🎧",
+          color: "linear-gradient(135deg, #ed5564, #2b1320)",
+          src: null,
+          lyrics: [
+            { time: 0, text: "Welcome to Echo Music Web" },
+            { time: 4, text: "Tap ✦ in the player for Ambient Mode" },
+            { time: 8, text: "Upload MP3, WAV, FLAC, or .LRC files" }
+          ]
+        }
+      ],
+      favorites: JSON.parse(localStorage.getItem("echo_favs") || "[]"),
+      eq: JSON.parse(localStorage.getItem("echo_eq") || "[0,0,0,0,0]"),
+      index: 0,
+      isPlaying: false,
+      shuffle: false,
+      repeat: false,
+      showLyrics: false,
+      ambient: false,
+      sleepTimer: null
+    };
 
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.arc(w * 0.5, h * 0.45, w * 0.22, 0, Math.PI * 2);
-      ctx.fill();
+    const audio = document.getElementById("audio");
+    const canvas = document.getElementById("visualizer");
+    const ctx2d = canvas.getContext("2d");
 
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      ctx.font = `700 ${Math.round(w * 0.068)}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillText(track.label, w * 0.5, h * 0.88);
-    }
-
-    const tracks = [
-      {
-        title: "King's Arrival",
-        artist: "Jakes Bejoy",
-        c1: "#6b5b3e",
-        c2: "#262117",
-        label: "ECHO MIX",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-        gradient: "linear-gradient(180deg, #4b4735 0%, #5c563f 55%, #2f2c21 100%)",
-        pill: "linear-gradient(135deg, rgba(130, 108, 72, 0.65), rgba(45, 38, 28, 0.88))"
-      },
-      {
-        title: "Alaakaa Loova",
-        artist: "Sai Abhyankkar, Rok",
-        c1: "#8c3b27",
-        c2: "#2b1612",
-        label: "OM SCORE",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-        gradient: "linear-gradient(180deg, #6e3727 0%, #5c4338 55%, #2b2421 100%)",
-        pill: "linear-gradient(135deg, rgba(145, 72, 50, 0.65), rgba(50, 32, 26, 0.88))"
-      },
-      {
-        title: "The World",
-        artist: "Jakes Bejoy",
-        c1: "#2e5559",
-        c2: "#132022",
-        label: "THE WORLD",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
-        gradient: "linear-gradient(180deg, #2b4448 0%, #3a4f50 55%, #1d2626 100%)",
-        pill: "linear-gradient(135deg, rgba(58, 92, 96, 0.65), rgba(26, 36, 36, 0.88))"
-      },
-      {
-        title: "FA FA FA",
-        artist: "Sai Abhyankkar",
-        c1: "#3b4c7a",
-        c2: "#181d2e",
-        label: "SONG MIX",
-        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-        gradient: "linear-gradient(180deg, #2d3852 0%, #3e4259 55%, #1e202c 100%)",
-        pill: "linear-gradient(135deg, rgba(64, 78, 120, 0.65), rgba(28, 32, 46, 0.88))"
-      }
-    ];
-
-    let currentIndex = 0;
-    let isPlaying = false;
-    let isLiked = false;
-
-    const audio = document.getElementById("audioEngine");
-    const seekBar = document.getElementById("seekBar");
-
-    function renderHome() {
-      document.getElementById("heroCarousel").innerHTML = tracks.map((t, i) => `
-        <div onclick="playTrack(${i}, true)"
-          class="relative w-[78%] shrink-0 aspect-[3/4.1] rounded-3xl overflow-hidden snap-start cursor-pointer border border-white/10"
-          style="background: linear-gradient(135deg, ${t.c1}, ${t.c2});">
-          <div class="absolute inset-0 flex items-center justify-center opacity-20">
-            <span class="text-4xl font-black tracking-widest">${t.label}</span>
-          </div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
-          <div class="absolute bottom-4 left-4 right-4">
-            <p class="text-[20px] font-bold leading-snug truncate">
+    // Web Audio API + Analyser (Visualizer)
+    let audioCtx = null, sourceNode = null, analyser = null, filters = [];
+    const freqs = [60, 230, 910, 3600, 14000];
+    const freqLabels = ["60Hz",
